@@ -6,32 +6,19 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    plugins: [
-      react(),
-      tailwindcss(),
-      {
-        name: 'disable-mock-auth',
-        transform(code, id) {
-          if (id.endsWith('/src/api.ts')) {
-            return code.replace('export const MOCK = true;', 'export const MOCK = false;');
-          }
-          return null;
-        },
+    plugins: [react(), tailwindcss(), {
+      name: 'copy-unbundled-src-assets',
+      apply: 'build',
+      closeBundle(error?: Error): void {
+        if (error) return;
+        const distDir = path.resolve(__dirname, 'dist');
+        const srcAssets = path.resolve(__dirname, 'src/assets');
+        const distAssets = path.resolve(distDir, 'src/assets');
+        if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
+          fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+        }
       },
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) return;
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-        },
-      },
-    ],
+    }],
     resolve: {alias: {'@': path.resolve(__dirname, '.') }},
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',
